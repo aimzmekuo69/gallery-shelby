@@ -1,44 +1,41 @@
 async function uploadFile() {
-  const file = document.getElementById("fileInput").files[0];
+  const fileInput = document.getElementById("fileInput");
+  const file = fileInput.files[0];
+
   if (!file) {
-    alert("Pilih file dulu");
+    alert("❌ Pilih file terlebih dahulu");
     return;
   }
 
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
+  try {
+    // konversi ke base64
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    bytes.forEach(b => binary += String.fromCharCode(b));
+    const base64 = btoa(binary);
 
-  let binary = "";
-  bytes.forEach(b => binary += String.fromCharCode(b));
-  const base64 = btoa(binary);
+    // kirim ke Shelby
+    const res = await fetch("https://api.shelbynet.shelby.xyz/shelby/upload", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        blobName: `gallery/${Date.now()}-${file.name}`,
+        blobData: base64
+      })
+    });
 
-  await fetch(${SHELBY_RPC}/upload, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      blobName: file.name,
-      blobData: base64
-    })
-  });
+    if (!res.ok) {
+      throw new Error("Upload gagal (HTTP " + res.status + ")");
+    }
 
-  alert("Upload berhasil");
-  loadGallery();
+    alert("✅ Upload berhasil ke Shelby!");
+    fileInput.value = "";
+
+  } catch (err) {
+    console.error(err);
+    alert("❌ Upload gagal, cek Console (F12)");
+  }
 }
-
-async function loadGallery() {
-  const res = await fetch(${SHELBY_RPC}/list);
-  const files = await res.json();
-
-  const gallery = document.getElementById("gallery");
-  gallery.innerHTML = "";
-
-  files.forEach(name => {
-    const img = document.createElement("img");
-    img.src = ${SHELBY_RPC}/download?blobName=;
-    gallery.appendChild(img);
-  });
-}
-
-loadGallery();
